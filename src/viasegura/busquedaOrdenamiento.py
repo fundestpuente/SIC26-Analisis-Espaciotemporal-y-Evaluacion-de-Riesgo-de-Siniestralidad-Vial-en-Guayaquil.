@@ -1,7 +1,8 @@
+import math
 import unicodedata
 
 from viasegura.configuracion import tamanoTablaHashDefecto
-from viasegura.modelos import EscenarioCritico
+from viasegura.modelos import EscenarioCritico, EstadisticasCanton
 
 # Base del polinomio de la función hash
 baseHash = 31
@@ -107,3 +108,142 @@ class TablaHashEscenarios:
 
     def __len__(self) -> int:
         return self.cantidadElementos
+
+
+# Búsqueda binaria (Semana 3 del SIC) — O(log N)
+
+
+def busquedaBinariaGenerica(
+    listaOrdenada: list, atributo: str, valorObjetivo
+) -> tuple[object | None, int]:
+    """Búsqueda binaria clásica sobre una lista ordenada ascendentemente por `atributo`.
+
+    Retorna (elemento, comparaciones):
+        * elemento: el objeto cuyo atributo es igual a valorObjetivo, o None.
+        * comparaciones: número de elementos examinados. Cada elemento examinado
+          cuenta como 1 comparación (aunque se pregunte "igual" y "menor").
+
+    Requisito: la lista debe estar ordenada de menor a mayor por `atributo`.
+    """
+    izquierda = 0
+    derecha = len(listaOrdenada) - 1
+    comparaciones = 0
+
+    while izquierda <= derecha:
+        medio = (izquierda + derecha) // 2
+        elementoMedio = listaOrdenada[medio]
+        valorMedio = getattr(elementoMedio, atributo)
+        comparaciones += 1
+
+        if valorMedio == valorObjetivo:
+            return elementoMedio, comparaciones
+        if valorMedio < valorObjetivo:
+            izquierda = medio + 1
+        else:
+            derecha = medio - 1
+
+    return None, comparaciones
+
+
+def buscarCantonBinaria(
+    cantonesOrdenados: list[EstadisticasCanton], codigoObjetivo: str
+) -> tuple[EstadisticasCanton | None, int]:
+    """Busca un cantón por su código INEC con búsqueda binaria.
+
+    `cantonesOrdenados` debe estar ordenada ascendentemente por cantonCodigo
+    (calcularTasasCantonales ya la entrega así; si no, usar
+    ordenarEscenariosQuickSort(cantones, clave="cantonCodigo", descendente=False)).
+    """
+    if not isinstance(codigoObjetivo, str):
+        raise TypeError(
+            f"El código cantonal debe ser texto (str), se recibió {type(codigoObjetivo).__name__}"
+        )
+
+    codigoNormalizado = codigoObjetivo.strip().zfill(4)
+    return busquedaBinariaGenerica(cantonesOrdenados, "cantonCodigo", codigoNormalizado)
+
+
+# QuickSort (Semana 4 del SIC) — O(N log N) promedio
+
+
+def _esValorFaltante(valor) -> bool:
+    return valor is None or (isinstance(valor, float) and math.isnan(valor))
+
+
+def _elegirPivoteMedianaDeTres(elementos: list, clave: str):
+    """Devuelve la mediana entre el primer, el del medio y el último valor.
+
+    Evita el peor caso O(N^2) cuando la lista ya viene ordenada o invertida.
+    """
+    primero = getattr(elementos[0], clave)
+    centro = getattr(elementos[len(elementos) // 2], clave)
+    ultimo = getattr(elementos[-1], clave)
+
+    # Ordenar tres valores con intercambios simples y quedarse con el del medio
+    if primero > centro:
+        primero, centro = centro, primero
+    if centro > ultimo:
+        centro, ultimo = ultimo, centro
+    if primero > centro:
+        primero, centro = centro, primero
+    return centro
+
+
+def _quickSortRecursivo(elementos: list, clave: str, descendente: bool) -> list:
+    """QuickSort con partición en tres grupos: menores, iguales y mayores al pivote."""
+    if len(elementos) <= 1:
+        return list(elementos)
+
+    pivote = _elegirPivoteMedianaDeTres(elementos, clave)
+    menores, iguales, mayores = [], [], []
+
+    for elemento in elementos:
+        valor = getattr(elemento, clave)
+        if valor < pivote:
+            menores.append(elemento)
+        elif valor > pivote:
+            mayores.append(elemento)
+        else:
+            iguales.append(elemento)  # Los repetidos conservan su orden original
+
+    menoresOrdenados = _quickSortRecursivo(menores, clave, descendente)
+    mayoresOrdenados = _quickSortRecursivo(mayores, clave, descendente)
+
+    if descendente:
+        return mayoresOrdenados + iguales + menoresOrdenados
+    return menoresOrdenados + iguales + mayoresOrdenados
+
+
+def ordenarEscenariosQuickSort(
+    escenarios: list, clave: str = "igvAcumulado", descendente: bool = True
+) -> list:
+    """Ordena escenarios (o cantones) con un QuickSort propio.
+
+    * Funciona con EscenarioCritico (por ejemplo clave="igvAcumulado") y con
+      EstadisticasCanton (por ejemplo clave="tasaPorDiezMil" o "cantonCodigo").
+    * Devuelve una lista NUEVA: la lista recibida no se modifica.
+    * Los elementos con valor faltante (None o NaN) se colocan al final.
+    * Con valores repetidos se conserva el orden original (resultado estable).
+    """
+    conValor, sinValor = [], []
+
+    for elemento in escenarios:
+        if not hasattr(elemento, clave):
+            raise ValueError(
+                f"Los elementos de tipo {type(elemento).__name__} no tienen el atributo '{clave}'"
+            )
+        if _esValorFaltante(getattr(elemento, clave)):
+            sinValor.append(elemento)
+        else:
+            conValor.append(elemento)
+
+    return _quickSortRecursivo(conValor, clave, descendente) + sinValor
+
+
+def obtenerTopN(
+    escenarios: list, n: int, clave: str = "igvAcumulado", descendente: bool = True
+) -> list:
+    """Devuelve los N primeros elementos según ordenarEscenariosQuickSort (Top N)."""
+    if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+        raise ValueError("N debe ser un entero mayor o igual a 0")
+    return ordenarEscenariosQuickSort(escenarios, clave, descendente)[:n]
