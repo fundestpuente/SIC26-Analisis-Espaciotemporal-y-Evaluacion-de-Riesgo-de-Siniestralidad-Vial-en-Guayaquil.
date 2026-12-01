@@ -1,4 +1,5 @@
 import math
+import time
 import unicodedata
 
 from viasegura.configuracion import tamanoTablaHashDefecto
@@ -247,3 +248,156 @@ def obtenerTopN(
     if not isinstance(n, int) or isinstance(n, bool) or n < 0:
         raise ValueError("N debe ser un entero mayor o igual a 0")
     return ordenarEscenariosQuickSort(escenarios, clave, descendente)[:n]
+
+
+# Comparativa de búsquedas
+
+
+def busquedaSecuencial(
+    lista: list, atributo: str, valorObjetivo
+) -> tuple[object | None, int]:
+    """Búsqueda secuencial (lineal): revisa los elementos uno por uno desde el inicio.
+
+    Retorna (elemento o None, comparaciones). Es la línea base O(N) de la comparativa.
+    """
+    comparaciones = 0
+    for elemento in lista:
+        comparaciones += 1
+        if getattr(elemento, atributo) == valorObjetivo:
+            return elemento, comparaciones
+    return None, comparaciones
+
+
+def _medirMetodo(funcionBusqueda, claves: list[str], repeticiones: int) -> tuple:
+    """Ejecuta una búsqueda para todas las claves y mide comparaciones y tiempo.
+
+    Las comparaciones son deterministas: se cuentan en la primera pasada.
+    El tiempo se mide repitiendo todas las consultas `repeticiones` veces para
+    que el promedio sea estable (una sola búsqueda dura microsegundos).
+
+    Retorna (resultados, listaComparaciones, tiempoMsPromedioPorConsulta).
+    """
+    resultados = []
+    listaComparaciones = []
+    for clave in claves:
+        encontrado, comparaciones = funcionBusqueda(clave)
+        resultados.append(encontrado)
+        listaComparaciones.append(comparaciones)
+
+    inicio = time.perf_counter()
+    for _ in range(repeticiones):
+        for clave in claves:
+            funcionBusqueda(clave)
+    tiempoTotalMs = (time.perf_counter() - inicio) * 1000
+
+    totalConsultas = repeticiones * len(claves)
+    tiempoPromedioMs = tiempoTotalMs / totalConsultas if totalConsultas > 0 else 0.0
+    return resultados, listaComparaciones, tiempoPromedioMs
+
+
+def _resumirMetodo(
+    complejidad: str,
+    listaComparaciones: list[int],
+    tiempoPromedioMs: float,
+    tiempoPreparacionMs: float,
+) -> dict:
+    """Arma el resumen de un método con valores simples (serializable a JSON)."""
+    cantidad = len(listaComparaciones)
+    return {
+        "complejidad": complejidad,
+        "comparacionesPromedio": (
+            round(sum(listaComparaciones) / cantidad, 2) if cantidad > 0 else 0.0
+        ),
+        "comparacionesMaximas": max(listaComparaciones) if cantidad > 0 else 0,
+        "tiempoMsPromedio": round(tiempoPromedioMs, 6),
+        "tiempoPreparacionMs": round(tiempoPreparacionMs, 6),
+    }
+
+
+def ejecutarComparativaBusquedas(
+    escenarios: list[EscenarioCritico],
+    clavesObjetivo: list[str] | None = None,
+    repeticiones: int = 100,
+) -> dict:
+    """Compara búsqueda secuencial, binaria y Tabla Hash sobre los mismos escenarios.
+
+    Los tres métodos buscan las mismas claves (claveHash) en los mismos datos:
+        * Secuencial O(N): sobre la lista original.
+        * Binaria O(log N): sobre la lista ordenada por claveHash con QuickSort.
+        * Hash O(1): sobre TablaHashEscenarios.
+
+    Si no se indican claves, se buscan todas las de los escenarios. Se pueden
+    incluir claves inexistentes para medir búsquedas fallidas. Se asume que cada
+    escenario tiene una claveHash única (como los genera EvaluadorRiesgo); si hay
+    repetidas, resultadosCoinciden será False.
+    """
+    if (
+        not isinstance(repeticiones, int)
+        or isinstance(repeticiones, bool)
+        or repeticiones < 1
+    ):
+        raise ValueError("repeticiones debe ser un entero mayor o igual a 1")
+
+    claves = (
+        [escenario.claveHash for escenario in escenarios]
+        if clavesObjetivo is None
+        else list(clavesObjetivo)
+    )
+
+    # Preparación de las estructuras (medida aparte)
+    inicio = time.perf_counter()
+    escenariosOrdenados = ordenarEscenariosQuickSort(
+        escenarios, clave="claveHash", descendente=False
+    )
+    preparacionBinariaMs = (time.perf_counter() - inicio) * 1000
+
+    inicio = time.perf_counter()
+    tabla = TablaHashEscenarios()
+    tabla.insertarEscenarios(escenarios)
+    preparacionHashMs = (time.perf_counter() - inicio) * 1000
+
+    # Búsquedas
+    resultadosSecuencial, comparacionesSecuencial, tiempoSecuencial = _medirMetodo(
+        lambda clave: busquedaSecuencial(escenarios, "claveHash", clave),
+        claves,
+        repeticiones,
+    )
+    resultadosBinaria, comparacionesBinaria, tiempoBinaria = _medirMetodo(
+        lambda clave: busquedaBinariaGenerica(escenariosOrdenados, "claveHash", clave),
+        claves,
+        repeticiones,
+    )
+    resultadosHash, comparacionesHash, tiempoHash = _medirMetodo(
+        tabla.buscar, claves, repeticiones
+    )
+
+    # Los tres métodos deben encontrar exactamente el mismo objeto (o None)
+    resultadosCoinciden = all(
+        secuencial is binaria and binaria is porHash
+        for secuencial, binaria, porHash in zip(
+            resultadosSecuencial, resultadosBinaria, resultadosHash
+        )
+    )
+    encontrados = sum(1 for resultado in resultadosHash if resultado is not None)
+
+    resumenHash = _resumirMetodo(
+        "O(1)", comparacionesHash, tiempoHash, preparacionHashMs
+    )
+    resumenHash["factorDeCarga"] = round(tabla.factorDeCarga(), 4)
+
+    return {
+        "tamanoN": len(escenarios),
+        "consultas": len(claves),
+        "repeticiones": repeticiones,
+        "encontrados": encontrados,
+        "resultadosCoinciden": resultadosCoinciden,
+        "metodos": {
+            "secuencial": _resumirMetodo(
+                "O(N)", comparacionesSecuencial, tiempoSecuencial, 0.0
+            ),
+            "binaria": _resumirMetodo(
+                "O(log N)", comparacionesBinaria, tiempoBinaria, preparacionBinariaMs
+            ),
+            "hash": resumenHash,
+        },
+    }
