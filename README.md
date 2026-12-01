@@ -4,7 +4,6 @@
 
 **Curso:** Samsung Innovation Campus – Módulo de Python (Ecuador 2026)  
 **Sección:** EC A  
-**Equipo:** **Albacora Code**
 
 ---
 
