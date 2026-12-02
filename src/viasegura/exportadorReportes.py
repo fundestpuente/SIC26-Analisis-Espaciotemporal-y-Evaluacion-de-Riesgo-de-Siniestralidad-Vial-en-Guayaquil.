@@ -1,13 +1,3 @@
-francisco. pytest.ini y las tres pruebas ya están en el repositorio.
-Para completar la entrega, ejecuta python ejecutarProyecto.py desde la carpeta del proyecto con esa rama. Comprueba que salgan cuatro archivos en outputs/reports/, registra los resultados en README.md y retira tests/.gitkeep en la misma rama. La ejecución completa con los datos del proyecto queda por verificar.
-Abre Pull requests → New pull request. Elige base main y compare fix/qa-reportes-francisco, y pulsa Create pull request para que el líder revise los cambios.
-
-exportadorReportes.py
-Código
-
-
-
-
 """Exporta los reportes ejecutivos de VíaSegura GYE."""
 
 import csv
