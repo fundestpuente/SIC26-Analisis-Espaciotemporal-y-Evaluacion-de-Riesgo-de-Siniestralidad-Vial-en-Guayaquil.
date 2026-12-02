@@ -60,22 +60,22 @@
         "complejidad": "O(N)",
         "comparacionesPromedio": 124.5,
         "comparacionesMaximas": 248,
-        "tiempoMsPromedio": 0.01842,
+        "tiempoMsPromedio": 0.005829,
         "tiempoPreparacionMs": 0.0
       },
       "binaria": {
         "complejidad": "O(log N)",
         "comparacionesPromedio": 7.0,
         "comparacionesMaximas": 8,
-        "tiempoMsPromedio": 0.003353,
-        "tiempoPreparacionMs": 0.996
+        "tiempoMsPromedio": 0.001064,
+        "tiempoPreparacionMs": 0.3611
       },
       "hash": {
         "complejidad": "O(1)",
         "comparacionesPromedio": 1.12,
         "comparacionesMaximas": 3,
-        "tiempoMsPromedio": 0.01951,
-        "tiempoPreparacionMs": 4.7353,
+        "tiempoMsPromedio": 0.00749,
+        "tiempoPreparacionMs": 1.6482,
         "factorDeCarga": 0.2458
       }
     }
