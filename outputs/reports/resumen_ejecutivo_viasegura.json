@@ -2,21 +2,20 @@
   "guayaquil": {
     "cantonCodigo": "0901",
     "canton": "GUAYAQUIL",
+    "provincia": "GUAYAS",
     "siniestros": 4653,
     "vehiculos": 495692,
     "tasaPorDiezMil": 93.87,
     "fallecidos": 271,
     "lesionados": 4993,
-    "igvPromedio": 4.96,
-    "escenariosCriticos": 248
+    "igvPromedio": 4.96
   },
   "ecuador": {
     "siniestros": 21220,
     "vehiculos": 3138562,
-    "tasaPorDiezMil": 67.61,
     "fallecidos": 2302,
     "lesionados": 18312,
-    "cantonesConsolidados": 223
+    "tasaPorDiezMil": 67.61
   },
   "auditoriaLimpieza": {
     "registrosEntrada": 21220,
@@ -61,22 +60,22 @@
         "complejidad": "O(N)",
         "comparacionesPromedio": 124.5,
         "comparacionesMaximas": 248,
-        "tiempoMsPromedio": 0.014083,
+        "tiempoMsPromedio": 0.01842,
         "tiempoPreparacionMs": 0.0
       },
       "binaria": {
         "complejidad": "O(log N)",
         "comparacionesPromedio": 7.0,
         "comparacionesMaximas": 8,
-        "tiempoMsPromedio": 0.002508,
-        "tiempoPreparacionMs": 0.6885
+        "tiempoMsPromedio": 0.003353,
+        "tiempoPreparacionMs": 0.996
       },
       "hash": {
         "complejidad": "O(1)",
         "comparacionesPromedio": 1.12,
         "comparacionesMaximas": 3,
-        "tiempoMsPromedio": 0.013405,
-        "tiempoPreparacionMs": 3.6671,
+        "tiempoMsPromedio": 0.01951,
+        "tiempoPreparacionMs": 4.7353,
         "factorDeCarga": 0.2458
       }
     }
