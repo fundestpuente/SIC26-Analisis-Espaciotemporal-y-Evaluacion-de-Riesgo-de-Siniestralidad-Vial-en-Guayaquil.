@@ -32,6 +32,7 @@ from viasegura.configuracion import (
     rutaSiniestrosLimpiosCsv,
     soporteMinimoDefecto,
 )
+from viasegura.exportadorReportes import exportarReportes
 from viasegura.ingesta import cargarParqueCantonal, cargarSiniestrosSav
 from viasegura.limpieza import prepararSiniestros
 from viasegura.modelos import EvaluadorRiesgo
@@ -180,31 +181,41 @@ def ejecutarFlujoCompleto(
         f"{len(rutasFiguras)} figuras PNG (300 DPI) en outputs/figures/."
     )
 
-    # 8. Exportación de reportes persistentes (CSV / JSON) si el módulo está disponible
+    # 8. Exportación de reportes persistentes (CSV y JSON en outputs/reports/)
     t0 = time.perf_counter()
-    rutasReportes: list[Path] = []
-    try:
-        from viasegura.exportadorReportes import exportarReportes
-
-        rutasReportes = exportarReportes(
-            topEscenarios=topEscenarios,
-            rankingCantonal=rankingCantonal,
-            comparacionOptimizadores=comparacionOptimizadores,
-            auditoria=auditoria,
-            comparativaBusquedas=comparativaBusquedas,
-            tasaNacional=tasaNacional,
-        )
-        tiempos["exportadorReportes"] = round(time.perf_counter() - t0, 3)
-        print(
-            f"[8/8] Exportación completada ({tiempos['exportadorReportes']:.2f}s): "
-            f"{len(rutasReportes)} reportes generados en outputs/reports/."
-        )
-    except ModuleNotFoundError:
-        tiempos["exportadorReportes"] = 0.0
-        print(
-            "[8/8] [Pendiente] src/viasegura/exportadorReportes.py aún no está disponible; "
-            "se omite la exportación de CSV/JSON por ahora."
-        )
+    kpisGuayaquil = {
+        "cantonCodigo": codigoCantonGuayaquil,
+        "canton": cantonGuayaquil.canton if cantonGuayaquil else "GUAYAQUIL",
+        "siniestros": cantonGuayaquil.siniestros if cantonGuayaquil else 0,
+        "vehiculos": cantonGuayaquil.vehiculos if cantonGuayaquil else 0,
+        "tasaPorDiezMil": cantonGuayaquil.tasaPorDiezMil if cantonGuayaquil else 0.0,
+        "fallecidos": cantonGuayaquil.fallecidos if cantonGuayaquil else 0,
+        "lesionados": cantonGuayaquil.lesionados if cantonGuayaquil else 0,
+        "igvPromedio": cantonGuayaquil.igvPromedio if cantonGuayaquil else 0.0,
+        "escenariosCriticos": len(escenariosGuayaquil),
+    }
+    kpisEcuador = {
+        "siniestros": len(dfLimpio),
+        "vehiculos": int(dfParque["totalVehiculos"].sum()),
+        "tasaPorDiezMil": tasaNacional,
+        "fallecidos": int(auditoria["totalFallecidos"]),
+        "lesionados": int(auditoria["totalLesionados"]),
+        "cantonesConsolidados": len(rankingCantonal),
+    }
+    rutasReportes = exportarReportes(
+        escenarios=topEscenarios,
+        rankingCantonal=rankingCantonal,
+        comparativaOperativos=comparacionOptimizadores,
+        kpisGuayaquil=kpisGuayaquil,
+        kpisEcuador=kpisEcuador,
+        auditoriaLimpieza=auditoria,
+        comparativaBusquedas=comparativaBusquedas,
+    )
+    tiempos["exportadorReportes"] = round(time.perf_counter() - t0, 3)
+    print(
+        f"[8/8] Exportación completada ({tiempos['exportadorReportes']:.2f}s): "
+        f"{len(rutasReportes)} reportes generados en outputs/reports/."
+    )
 
     tiempoTotal = round(time.perf_counter() - inicioGlobal, 2)
 

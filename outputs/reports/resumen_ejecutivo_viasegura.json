@@ -1,0 +1,84 @@
+{
+  "guayaquil": {
+    "cantonCodigo": "0901",
+    "canton": "GUAYAQUIL",
+    "siniestros": 4653,
+    "vehiculos": 495692,
+    "tasaPorDiezMil": 93.87,
+    "fallecidos": 271,
+    "lesionados": 4993,
+    "igvPromedio": 4.96,
+    "escenariosCriticos": 248
+  },
+  "ecuador": {
+    "siniestros": 21220,
+    "vehiculos": 3138562,
+    "tasaPorDiezMil": 67.61,
+    "fallecidos": 2302,
+    "lesionados": 18312,
+    "cantonesConsolidados": 223
+  },
+  "auditoriaLimpieza": {
+    "registrosEntrada": 21220,
+    "registrosValidos": 21220,
+    "registrosDescartados": 0,
+    "nulosPorColumna": {
+      "provinciaCodigo": 0,
+      "cantonCodigo": 0,
+      "mes": 0,
+      "diaCodigo": 0,
+      "horaCodigo": 0,
+      "zonaCodigo": 0,
+      "numeroFallecidos": 0,
+      "numeroLesionados": 0,
+      "totalVictimas": 0,
+      "claseCodigo": 0,
+      "causaCodigo": 0,
+      "provincia": 0,
+      "canton": 0,
+      "dia": 0,
+      "zona": 0,
+      "clase": 0,
+      "causa": 0,
+      "franja": 0,
+      "tipoDia": 0
+    },
+    "totalNulos": 0,
+    "filasConVictimasNegativas": 0,
+    "filasConTotalInconsistente": 0,
+    "totalFallecidos": 2302,
+    "totalLesionados": 18312,
+    "esValido": true
+  },
+  "comparativaBusquedas": {
+    "tamanoN": 248,
+    "consultas": 248,
+    "repeticiones": 100,
+    "encontrados": 248,
+    "resultadosCoinciden": true,
+    "metodos": {
+      "secuencial": {
+        "complejidad": "O(N)",
+        "comparacionesPromedio": 124.5,
+        "comparacionesMaximas": 248,
+        "tiempoMsPromedio": 0.014083,
+        "tiempoPreparacionMs": 0.0
+      },
+      "binaria": {
+        "complejidad": "O(log N)",
+        "comparacionesPromedio": 7.0,
+        "comparacionesMaximas": 8,
+        "tiempoMsPromedio": 0.002508,
+        "tiempoPreparacionMs": 0.6885
+      },
+      "hash": {
+        "complejidad": "O(1)",
+        "comparacionesPromedio": 1.12,
+        "comparacionesMaximas": 3,
+        "tiempoMsPromedio": 0.013405,
+        "tiempoPreparacionMs": 3.6671,
+        "factorDeCarga": 0.2458
+      }
+    }
+  }
+}
