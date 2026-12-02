@@ -83,7 +83,7 @@ class EstadisticasCanton:
     provincia: str
     siniestros: int
     vehiculos: int
-    tasaPorDiezMil: float
+    tasaPorDiezMil: float | None
     fallecidos: int
     lesionados: int
     igvPromedio: float
@@ -121,9 +121,11 @@ class EvaluadorRiesgo:
         self,
         siniestros: list[Siniestro],
         parquePorCanton: dict[str, int] | None = None,
+        infoCantones: dict[str, tuple[str, str]] | None = None,
     ) -> None:
         self.siniestros = list(siniestros)
         self.parquePorCanton = parquePorCanton if parquePorCanton is not None else {}
+        self.infoCantones = infoCantones if infoCantones is not None else {}
 
     def construirEscenarios(
         self,
@@ -180,10 +182,24 @@ class EvaluadorRiesgo:
                 )
             )
 
+        # Clasificar el nivel de alerta de cada escenario según su IGV acumulado relativo (0 a 100)
+        if len(escenarios) > 1:
+            igvMinimo = min(escenario.igvAcumulado for escenario in escenarios)
+            igvMaximo = max(escenario.igvAcumulado for escenario in escenarios)
+            rangoIgv = igvMaximo - igvMinimo
+            if rangoIgv > 0:
+                for escenario in escenarios:
+                    indiceRelativo = ((escenario.igvAcumulado - igvMinimo) / rangoIgv) * 100.0
+                    escenario.nivelAlerta = clasificarNivelRiesgo(indiceRelativo)
+
         return escenarios
 
     def generarRankingCantonal(self) -> list[EstadisticasCanton]:
-        """Genera estadísticas agregadas por cantón ordenadas por total de siniestros."""
+        """Genera estadísticas agregadas por cantón ordenadas por total de siniestros.
+
+        Incluye todos los cantones presentes en siniestros y en el parque automotor
+        (unión externa) para mantener consistencia con motorIgv.calcularTasasCantonales.
+        """
         gruposCanton: dict[str, list[Siniestro]] = {}
 
         for siniestro in self.siniestros:
@@ -192,27 +208,36 @@ class EvaluadorRiesgo:
                 gruposCanton[codigo] = []
             gruposCanton[codigo].append(siniestro)
 
+        todosLosCodigos = set(gruposCanton.keys()) | set(self.parquePorCanton.keys())
         ranking: list[EstadisticasCanton] = []
-        for codigo, registros in gruposCanton.items():
+        for codigo in todosLosCodigos:
+            registros = gruposCanton.get(codigo, [])
             totalSiniestros = len(registros)
             totalFallecidos = sum(r.fallecidos for r in registros)
             totalLesionados = sum(r.lesionados for r in registros)
-            igvPromedio = round(
-                sum(r.puntuacionIgv for r in registros) / totalSiniestros, 2
+            igvPromedio = (
+                round(sum(r.puntuacionIgv for r in registros) / totalSiniestros, 2)
+                if totalSiniestros > 0
+                else 0.0
             )
             vehiculos = self.parquePorCanton.get(codigo, 0)
             tasaPorDiezMil = (
                 round((totalSiniestros / vehiculos) * 10000, 2)
                 if vehiculos > 0
-                else 0.0
+                else None
             )
 
-            primero = registros[0]
+            if registros:
+                nombreCanton = registros[0].canton
+                nombreProvincia = registros[0].provincia
+            else:
+                nombreCanton, nombreProvincia = self.infoCantones.get(codigo, ("", ""))
+
             ranking.append(
                 EstadisticasCanton(
                     cantonCodigo=codigo,
-                    canton=primero.canton,
-                    provincia=primero.provincia,
+                    canton=nombreCanton,
+                    provincia=nombreProvincia,
                     siniestros=totalSiniestros,
                     vehiculos=vehiculos,
                     tasaPorDiezMil=tasaPorDiezMil,
@@ -222,5 +247,5 @@ class EvaluadorRiesgo:
                 )
             )
 
-        ranking.sort(key=lambda item: item.siniestros, reverse=True)
+        ranking.sort(key=lambda item: (-item.siniestros, item.cantonCodigo))
         return ranking
