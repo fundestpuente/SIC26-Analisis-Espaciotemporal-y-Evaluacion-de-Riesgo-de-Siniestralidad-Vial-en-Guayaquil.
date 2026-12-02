@@ -5,7 +5,7 @@ import json
 from dataclasses import fields
 from pathlib import Path
 
-from viasegura.configuracion import asegurarCarpetasSalida, codigoCantonGuayaquil, rutaReportes
+from viasegura.configuracion import asegurarCarpetasSalida, rutaReportes
 from viasegura.modelos import EscenarioCritico, EstadisticasCanton
 
 
@@ -25,14 +25,15 @@ def escribirJson(ruta: Path, contenido: dict) -> None:
 
 
 def exportarReportes(
-    topEscenarios: list[EscenarioCritico],
+    escenarios: list[EscenarioCritico],
     rankingCantonal: list[EstadisticasCanton],
-    comparacionOptimizadores: dict,
-    auditoria: dict,
+    comparativaOperativos: dict,
+    kpisGuayaquil: dict,
+    kpisEcuador: dict,
+    auditoriaLimpieza: dict,
     comparativaBusquedas: dict,
-    tasaNacional: float,
-) -> list[Path]:
-    """Guarda los cuatro reportes y devuelve sus rutas."""
+) -> dict[str, Path]:
+    """Guarda los resultados calculados y devuelve sus rutas para el CLI y el panel."""
     asegurarCarpetasSalida()
     rutas = {
         "escenarios": rutaReportes / "top_escenarios_guayaquil.csv",
@@ -40,32 +41,13 @@ def exportarReportes(
         "operativos": rutaReportes / "plan_operativos_optimo_gye.json",
         "resumen": rutaReportes / "resumen_ejecutivo_viasegura.json",
     }
-    rankingPorTasa = sorted(
-        rankingCantonal,
-        key=lambda canton: (
-            canton.tasaPorDiezMil is None,
-            -(canton.tasaPorDiezMil or 0),
-            canton.cantonCodigo,
-        ),
-    )
-    guayaquil = next(
-        (canton.aDiccionario() for canton in rankingCantonal
-         if canton.cantonCodigo == codigoCantonGuayaquil),
-        None,
-    )
-    escribirCsv(rutas["escenarios"], topEscenarios, EscenarioCritico)
-    escribirCsv(rutas["ranking"], rankingPorTasa, EstadisticasCanton)
-    escribirJson(rutas["operativos"], comparacionOptimizadores)
+    escribirCsv(rutas["escenarios"], escenarios, EscenarioCritico)
+    escribirCsv(rutas["ranking"], rankingCantonal, EstadisticasCanton)
+    escribirJson(rutas["operativos"], comparativaOperativos)
     escribirJson(rutas["resumen"], {
-        "guayaquil": guayaquil,
-        "ecuador": {
-            "siniestros": auditoria["registrosValidos"],
-            "vehiculos": sum(canton.vehiculos for canton in rankingCantonal),
-            "fallecidos": auditoria["totalFallecidos"],
-            "lesionados": auditoria["totalLesionados"],
-            "tasaPorDiezMil": tasaNacional,
-        },
-        "auditoriaLimpieza": auditoria,
+        "guayaquil": kpisGuayaquil,
+        "ecuador": kpisEcuador,
+        "auditoriaLimpieza": auditoriaLimpieza,
         "comparativaBusquedas": comparativaBusquedas,
     })
-    return list(rutas.values())
+    return rutas
