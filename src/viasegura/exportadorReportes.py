@@ -1,14 +1,5 @@
 """Exporta los reportes ejecutivos de VíaSegura GYE."""
 
-import csv
-import json
-from dataclasses import fields
-from pathlib import Path
-
-from viasegura.configuracion import asegurarCarpetasSalida, rutaReportes
-from viasegura.modelos import EscenarioCritico, EstadisticasCanton
-
-
 def escribirCsv(ruta: Path, registros: list, modelo: type) -> None:
     """Escribe encabezados incluso cuando el reporte no tiene filas."""
     with ruta.open("w", encoding="utf-8", newline="") as archivo:
