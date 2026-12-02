@@ -151,4 +151,4 @@ def mostrarTablaEscenarios(tabla: pd.DataFrame) -> None:
     # Styler.map reemplaza a applymap en versiones nuevas de pandas
     aplicarEstilo = getattr(estilo, "map", None) or estilo.applymap
     estilo = aplicarEstilo(estiloNivel, subset=["Nivel de alerta"])
-    st.dataframe(estilo, use_container_width=True, hide_index=True)
+    st.dataframe(estilo, hide_index=True)
